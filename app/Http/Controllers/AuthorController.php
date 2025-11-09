@@ -9,11 +9,35 @@ class AuthorController extends Controller
 {
     /**
      * Display top 10 most famous authors.
-     * Only count voters with rating greater than 5.
+     * 
+     * Retrieves the top 10 authors based on the number of ratings they have received.
+     * Only counts ratings where the rating value is greater than 5.
+     * Authors are sorted by voter count in descending order.
+     * Optimized with indexes: idx_ratings_rating_book, idx_books_author_title
+     * 
+     * @return \Illuminate\View\View
+     * 
+     * @response scenario=success {
+     *   "authors": [
+     *     {
+     *       "id": 1,
+     *       "name": "Author Name",
+     *       "voter_count": 150
+     *     },
+     *     {
+     *       "id": 2,
+     *       "name": "Another Author",
+     *       "voter_count": 142
+     *     }
+     *   ]
+     * }
      */
     public function topAuthors()
     {
-        $authors = Author::query()
+        // Optimized query using strategic indexes
+        // idx_ratings_rating_book covers the WHERE ratings.rating > 5 condition
+        // Foreign key indexes on books.author_id and ratings.book_id help with JOINs
+        $authors = DB::table('authors')
             ->select(
                 'authors.id',
                 'authors.name',
@@ -23,7 +47,7 @@ class AuthorController extends Controller
             ->join('ratings', 'books.id', '=', 'ratings.book_id')
             ->where('ratings.rating', '>', 5)
             ->groupBy('authors.id', 'authors.name')
-            ->orderBy('voter_count', 'DESC')
+            ->orderByDesc('voter_count')
             ->limit(10)
             ->get();
 
